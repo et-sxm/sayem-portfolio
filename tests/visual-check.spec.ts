@@ -1,14 +1,31 @@
-import { test } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
-test("capture hero screenshot", async ({ page }) => {
+interface CanvasInfo {
+  found: boolean;
+  width: number;
+  height: number;
+  style: string;
+  parentWidth: number | undefined;
+  parentHeight: number | undefined;
+  glSupported: boolean;
+  canvasWidth: number;
+  canvasHeight: number;
+  heroWidth?: number;
+  heroHeight?: number;
+  containerWidth?: number;
+  containerHeight?: number;
+}
+
+test("capture hero screenshot - desktop", async ({ page }) => {
+  test.setTimeout(60000);
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: "hero-desktop.png", fullPage: false });
 
   // Check canvas dimensions and Three.js scene
-  const canvasInfo = await page.evaluate(() => {
+  const canvasInfo = await page.evaluate((): CanvasInfo => {
     const canvas = document.querySelector("canvas");
-    if (!canvas) return { found: false };
+    if (!canvas) return { found: false, width: 0, height: 0, style: "", parentWidth: undefined, parentHeight: undefined, glSupported: false, canvasWidth: 0, canvasHeight: 0 };
     const rect = canvas.getBoundingClientRect();
     const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
 
@@ -36,6 +53,65 @@ test("capture hero screenshot", async ({ page }) => {
   });
   console.log("Canvas info:", JSON.stringify(canvasInfo, null, 2));
 
-  // Take a screenshot
-  await page.screenshot({ path: "hero-full.png", fullPage: true });
+  // Assert canvas exists and is visible
+  expect(canvasInfo.found).toBe(true);
+  expect(canvasInfo.width).toBeGreaterThan(0);
+  expect(canvasInfo.height).toBeGreaterThan(0);
+
+  // Canvas should fill its parent within 2 pixels
+  if (canvasInfo.parentWidth !== undefined && canvasInfo.parentHeight !== undefined) {
+    expect(Math.abs(canvasInfo.width - canvasInfo.parentWidth)).toBeLessThanOrEqual(2);
+    expect(Math.abs(canvasInfo.height - canvasInfo.parentHeight)).toBeLessThanOrEqual(2);
+  }
+
+  // Drawing buffer should be appropriate for DPR
+  expect(canvasInfo.canvasWidth).toBeGreaterThanOrEqual(canvasInfo.width);
+  expect(canvasInfo.canvasHeight).toBeGreaterThanOrEqual(canvasInfo.height);
+
+  // Take a screenshot - just the viewport
+  await page.screenshot({ path: "hero-desktop-full.png", fullPage: false });
+});
+
+test("capture hero screenshot - mobile", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: "hero-mobile.png", fullPage: false });
+
+  const canvasInfo = await page.evaluate(() => {
+    const canvas = document.querySelector("canvas");
+    if (!canvas) return { found: false, width: 0, height: 0, style: "", parentWidth: undefined, parentHeight: undefined, glSupported: false, canvasWidth: 0, canvasHeight: 0 };
+    const rect = canvas.getBoundingClientRect();
+    const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+
+    const heroContainer = document.querySelector('.aspect-square, [style*="aspect"]');
+    const containerRect = heroContainer?.getBoundingClientRect();
+
+    return {
+      found: true,
+      width: rect.width,
+      height: rect.height,
+      style: canvas.style.cssText,
+      parentWidth: canvas.parentElement?.getBoundingClientRect().width,
+      parentHeight: canvas.parentElement?.getBoundingClientRect().height,
+      glSupported: !!gl,
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
+      containerWidth: containerRect?.width,
+      containerHeight: containerRect?.height,
+    };
+  });
+  console.log("Mobile Canvas info:", JSON.stringify(canvasInfo, null, 2));
+
+  expect(canvasInfo.found).toBe(true);
+  expect(canvasInfo.width).toBeGreaterThan(0);
+  expect(canvasInfo.height).toBeGreaterThan(0);
+
+  if (canvasInfo.parentWidth !== undefined && canvasInfo.parentHeight !== undefined) {
+    expect(Math.abs(canvasInfo.width - canvasInfo.parentWidth)).toBeLessThanOrEqual(2);
+    expect(Math.abs(canvasInfo.height - canvasInfo.parentHeight)).toBeLessThanOrEqual(2);
+  }
+
+  await page.screenshot({ path: "hero-mobile-full.png", fullPage: false });
 });

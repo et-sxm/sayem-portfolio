@@ -19,70 +19,70 @@ function KineticSculpture() {
     if (groupRef.current && innerGroupRef.current) {
       const time = state.clock.getElapsedTime();
 
-      // Smooth mouse parallax
+      // Smooth mouse parallax - more subtle
       targetRotation.current.x = THREE.MathUtils.lerp(
         targetRotation.current.x,
-        pointer.y * 0.4,
-        delta * 3
+        pointer.y * 0.25,
+        delta * 2
       );
       targetRotation.current.y = THREE.MathUtils.lerp(
         targetRotation.current.y,
-        pointer.x * 0.5,
-        delta * 3
+        pointer.x * 0.3,
+        delta * 2
       );
 
-      groupRef.current.rotation.x = targetRotation.current.x + Math.sin(time * 0.2) * 0.05;
-      groupRef.current.rotation.y = targetRotation.current.y + time * 0.15;
+      groupRef.current.rotation.x = targetRotation.current.x + Math.sin(time * 0.15) * 0.03;
+      groupRef.current.rotation.y = targetRotation.current.y + time * 0.1;
 
-      innerGroupRef.current.rotation.z = Math.cos(time * 0.3) * 0.1;
+      innerGroupRef.current.rotation.z = Math.cos(time * 0.2) * 0.05;
     }
   });
 
   return (
-    <group ref={groupRef} scale={1.5}>
+    <group ref={groupRef} scale={1.2}>
       {/* Central structured core */}
       <mesh>
-        <icosahedronGeometry args={[0.7, 0]} />
+        <icosahedronGeometry args={[0.45, 0]} />
         <meshStandardMaterial
           color="#1c1c1c"
-          roughness={0.2}
-          metalness={0.8}
+          roughness={0.15}
+          metalness={0.85}
           wireframe={false}
         />
       </mesh>
 
       <mesh rotation={[Math.PI / 4, Math.PI / 4, 0]}>
-        <octahedronGeometry args={[1.0, 0]} />
+        <octahedronGeometry args={[0.65, 0]} />
         <meshStandardMaterial
           color="#68b587"
-          roughness={0.3}
-          metalness={0.5}
+          roughness={0.25}
+          metalness={0.55}
           wireframe={true}
           transparent
-          opacity={0.7}
+          opacity={0.5}
         />
       </mesh>
 
       {/* Inner kinetic rings & nodes */}
       <group ref={innerGroupRef}>
-        {[1.2, 1.7, 2.2].map((radius, i) => (
+        {[0.9, 1.3, 1.7].map((radius, i) => (
           <mesh key={i} rotation={[i * 0.7, i * 0.5, 0]}>
-            <torusGeometry args={[radius, 0.02, 16, 64]} />
+            <torusGeometry args={[radius, 0.015, 16, 48]} />
             <meshStandardMaterial
               color={i === 1 ? "#68b587" : "#1c1c1c"}
-              roughness={0.4}
-              metalness={0.6}
+              roughness={0.35}
+              metalness={0.65}
               transparent
-              opacity={i === 1 ? 0.8 : 0.35}
+              opacity={i === 1 ? 0.65 : 0.25}
             />
           </mesh>
         ))}
 
         {/* Floating data nodes */}
-        {Array.from({ length: 16 }).map((_, i) => {
-          const phi = acosCalc(i, 16);
-          const theta = i * 2.1;
-          const r = 1.4 + (i % 3) * 0.35;
+        {Array.from({ length: 12 }).map((_, i) => {
+          const phi = acosCalc(i, 12);
+          const theta = i * 2.6;
+          const r = 1.1 + (i % 3) * 0.25;
           const x = r * Math.sin(phi) * Math.cos(theta);
           const y = r * Math.sin(phi) * Math.sin(theta);
           const z = r * Math.cos(phi);
@@ -90,13 +90,13 @@ function KineticSculpture() {
           return (
             <group key={i}>
               <mesh position={[x, y, z]}>
-                <sphereGeometry args={[0.08, 16, 16]} />
+                <sphereGeometry args={[0.055, 14, 14]} />
                 <meshStandardMaterial
                   color={i % 3 === 0 ? "#68b587" : "#1c1c1c"}
                   emissive={i % 3 === 0 ? "#68b587" : "#000000"}
-                  emissiveIntensity={i % 3 === 0 ? 0.7 : 0.12}
-                  roughness={0.2}
-                  metalness={0.8}
+                  emissiveIntensity={i % 3 === 0 ? 0.5 : 0.08}
+                  roughness={0.18}
+                  metalness={0.85}
                 />
               </mesh>
             </group>
@@ -115,54 +115,54 @@ function HeroSculptureMobile() {
     if (ref.current) {
       const time = state.clock.getElapsedTime();
 
-      const targetX = pointer.y * 0.3;
-      const targetY = pointer.x * 0.35;
+      const targetX = pointer.y * 0.2;
+      const targetY = pointer.x * 0.25;
 
-      ref.current.rotation.x = THREE.MathUtils.lerp(ref.current.rotation.x, targetX, delta * 2);
-      ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, targetY, delta * 2);
+      ref.current.rotation.x = THREE.MathUtils.lerp(ref.current.rotation.x, targetX, delta * 1.5);
+      ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, targetY, delta * 1.5);
 
-      ref.current.rotation.y += time * 0.1;
+      ref.current.rotation.y += time * 0.08;
     }
   });
 
   return (
-    <group ref={ref} scale={1.3}>
+    <group ref={ref} scale={1.1}>
       <mesh>
-        <icosahedronGeometry args={[0.6, 0]} />
+        <icosahedronGeometry args={[0.4, 0]} />
         <meshStandardMaterial
           color="#1c1c1c"
-          roughness={0.25}
-          metalness={0.7}
+          roughness={0.2}
+          metalness={0.8}
         />
       </mesh>
       <mesh rotation={[Math.PI / 4, Math.PI / 4, 0]}>
-        <octahedronGeometry args={[0.85, 0]} />
+        <octahedronGeometry args={[0.6, 0]} />
         <meshStandardMaterial
           color="#68b587"
-          roughness={0.35}
-          metalness={0.45}
+          roughness={0.3}
+          metalness={0.5}
           wireframe={true}
           transparent
-          opacity={0.55}
+          opacity={0.45}
         />
       </mesh>
       <group>
-        {[1.1, 1.5, 1.9].map((radius, i) => (
+        {[0.85, 1.2, 1.55].map((radius, i) => (
           <mesh key={i} rotation={[i * 0.7, i * 0.5, 0]}>
-            <torusGeometry args={[radius, 0.015, 14, 56]} />
+            <torusGeometry args={[radius, 0.012, 12, 48]} />
             <meshStandardMaterial
               color={i === 1 ? "#68b587" : "#1c1c1c"}
-              roughness={0.45}
-              metalness={0.55}
+              roughness={0.4}
+              metalness={0.6}
               transparent
-              opacity={i === 1 ? 0.75 : 0.3}
+              opacity={i === 1 ? 0.6 : 0.25}
             />
           </mesh>
         ))}
-        {Array.from({ length: 12 }).map((_, i) => {
-          const phi = acosCalc(i, 12);
-          const theta = i * 2.2;
-          const r = 1.25 + (i % 3) * 0.3;
+        {Array.from({ length: 10 }).map((_, i) => {
+          const phi = acosCalc(i, 10);
+          const theta = i * 2.5;
+          const r = 1.0 + (i % 3) * 0.25;
           const x = r * Math.sin(phi) * Math.cos(theta);
           const y = r * Math.sin(phi) * Math.sin(theta);
           const z = r * Math.cos(phi);
@@ -170,13 +170,13 @@ function HeroSculptureMobile() {
           return (
             <group key={i}>
               <mesh position={[x, y, z]}>
-                <sphereGeometry args={[0.07, 14, 14]} />
+                <sphereGeometry args={[0.05, 12, 12]} />
                 <meshStandardMaterial
                   color={i % 3 === 0 ? "#68b587" : "#1c1c1c"}
                   emissive={i % 3 === 0 ? "#68b587" : "#000000"}
-                  emissiveIntensity={i % 3 === 0 ? 0.6 : 0.1}
-                  roughness={0.25}
-                  metalness={0.75}
+                  emissiveIntensity={i % 3 === 0 ? 0.5 : 0.08}
+                  roughness={0.2}
+                  metalness={0.8}
                 />
               </mesh>
             </group>
@@ -255,29 +255,61 @@ export function HeroSignatureVisual() {
   return (
     <div ref={containerRef} className="relative w-full h-full cursor-grab active:cursor-grabbing" aria-hidden="true" style={{ width: "100%", height: "100%" }}>
       <Canvas
+        className="hero-canvas"
         camera={{ position: [0, 0, isMobile ? 2.5 : 2.8], fov: isMobile ? 50 : 45 }}
         dpr={isMobile ? Math.min(window.devicePixelRatio, 1.25) : dpr}
         frameloop={prefersReducedMotion || !isVisible ? "never" : "always"}
         style={{ width: "100%", height: "100%", display: "block" }}
+        gl={{ preserveDrawingBuffer: false, alpha: true, antialias: true }}
         onCreated={({ gl }) => {
           const canvas = gl.domElement;
+          // Force canvas to fill container immediately with high specificity
+          canvas.style.setProperty("width", "100%", "important");
+          canvas.style.setProperty("height", "100%", "important");
+          canvas.style.setProperty("display", "block", "important");
+
           const resize = () => {
+            // Observe the canvas's parent element (the R3F wrapper div)
             const parent = canvas.parentElement;
             if (parent) {
               const rect = parent.getBoundingClientRect();
               if (rect.width > 0 && rect.height > 0) {
                 gl.setSize(rect.width, rect.height, false);
-                console.log("Canvas resized to:", rect.width, rect.height);
+                // Also set canvas CSS size to match drawing buffer
+                canvas.style.width = `${rect.width}px`;
+                canvas.style.height = `${rect.height}px`;
               }
             }
           };
+          // Initial resize
           resize();
-          setTimeout(resize, 100);
+          // Fallback resize after layout settles
+          setTimeout(resize, 50);
+          setTimeout(resize, 200);
+          // Use ResizeObserver on the canvas's parent (R3F wrapper div)
+          const observer = new ResizeObserver(resize);
+          if (canvas.parentElement) observer.observe(canvas.parentElement);
           window.addEventListener("resize", resize);
           window.addEventListener("orientationchange", resize);
+
+          // WebGL context loss/restoration handling
+          const handleContextLost = (e: Event) => {
+            e.preventDefault();
+            console.warn("WebGL context lost");
+          };
+          const handleContextRestored = () => {
+            console.log("WebGL context restored");
+            resize();
+          };
+          canvas.addEventListener("webglcontextlost", handleContextLost);
+          canvas.addEventListener("webglcontextrestored", handleContextRestored);
+
           return () => {
+            observer.disconnect();
             window.removeEventListener("resize", resize);
             window.removeEventListener("orientationchange", resize);
+            canvas.removeEventListener("webglcontextlost", handleContextLost);
+            canvas.removeEventListener("webglcontextrestored", handleContextRestored);
           };
         }}
       >

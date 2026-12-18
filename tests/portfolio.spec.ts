@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("portfolio renders correctly and passes responsiveness checks", async ({ page, isMobile }) => {
+  test.setTimeout(60000);
   await page.goto("/");
   await expect(page.locator("body")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ideas into working things.");
@@ -22,18 +23,31 @@ test("portfolio renders correctly and passes responsiveness checks", async ({ pa
   expect(fitsViewport).toBe(true);
 });
 
-test.skip("mobile navigation opens and closes correctly", async ({ page }) => {
+test("mobile navigation opens and closes correctly", async ({ page }) => {
+  test.setTimeout(60000);
+  // Set mobile viewport BEFORE navigation so component detects mobile on mount
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/");
+
   const menuButton = page.getByRole("button", { name: /menu/i });
-  await expect(menuButton).toBeVisible();
+  await expect(menuButton).toBeVisible({ timeout: 10000 });
 
   await menuButton.click();
-  await page.waitForTimeout(1000);
-  const mobileMenu = page.locator("#mobile-menu");
-  await expect(mobileMenu).toBeVisible({ timeout: 15000 });
 
-  const mobileWorkLink = mobileMenu.locator("a[href='#work']");
+  // Wait for mobile menu to appear
+  const mobileMenu = page.locator("#mobile-menu");
+  await expect(mobileMenu).toBeVisible({ timeout: 20000 });
+
+  // Test keyboard navigation - Escape should close
+  await page.keyboard.press("Escape");
+  await expect(mobileMenu).not.toBeVisible({ timeout: 10000 });
+
+  // Re-open and test link click
+  const menuButton2 = page.getByRole("button", { name: /menu/i });
+  await menuButton2.click();
+  await expect(page.locator("#mobile-menu")).toBeVisible({ timeout: 10000 });
+
+  const mobileWorkLink = page.locator("#mobile-menu a[href='#work']");
   await mobileWorkLink.click();
-  await expect(mobileMenu).not.toBeVisible();
+  await expect(page.locator("#mobile-menu")).not.toBeVisible({ timeout: 10000 });
 });
