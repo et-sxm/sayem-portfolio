@@ -22,12 +22,12 @@ function KineticSculpture() {
       // Smooth mouse parallax - more subtle
       targetRotation.current.x = THREE.MathUtils.lerp(
         targetRotation.current.x,
-        pointer.y * 0.25,
+        pointer.y * 0.3,
         delta * 2
       );
       targetRotation.current.y = THREE.MathUtils.lerp(
         targetRotation.current.y,
-        pointer.x * 0.3,
+        pointer.x * 0.35,
         delta * 2
       );
 
@@ -39,50 +39,78 @@ function KineticSculpture() {
   });
 
   return (
-    <group ref={groupRef} scale={1.2}>
-      {/* Central structured core */}
-      <mesh>
-        <icosahedronGeometry args={[0.45, 0]} />
-        <meshStandardMaterial
-          color="#1c1c1c"
-          roughness={0.15}
-          metalness={0.85}
-          wireframe={false}
-        />
-      </mesh>
+    <group ref={groupRef} scale={1.4}>
+      {/* Central structured core - dual-layer geometric heart */}
+      <group>
+        {/* Outer translucent icosahedron - data shell */}
+        <mesh>
+          <icosahedronGeometry args={[0.7, 0]} />
+          <meshPhysicalMaterial
+            color="#1a1a1a"
+            roughness={0.05}
+            metalness={0.9}
+            transmission={0.3}
+            thickness={0.1}
+            clearcoat={0.5}
+            clearcoatRoughness={0.1}
+          />
+        </mesh>
 
-      <mesh rotation={[Math.PI / 4, Math.PI / 4, 0]}>
-        <octahedronGeometry args={[0.65, 0]} />
-        <meshStandardMaterial
-          color="#68b587"
-          roughness={0.25}
-          metalness={0.55}
-          wireframe={true}
-          transparent
-          opacity={0.5}
-        />
-      </mesh>
+        {/* Inner octahedron - processing core */}
+        <mesh rotation={[Math.PI / 4, Math.PI / 4, 0]}>
+          <octahedronGeometry args={[0.5, 0]} />
+          <meshPhysicalMaterial
+            color="#68b587"
+            roughness={0.1}
+            metalness={0.7}
+            emissive="#68b587"
+            emissiveIntensity={0.3}
+            transparent
+            opacity={0.4}
+            wireframe={true}
+          />
+        </mesh>
 
-      {/* Inner kinetic rings & nodes */}
-      <group ref={innerGroupRef}>
-        {[0.9, 1.3, 1.7].map((radius, i) => (
-          <mesh key={i} rotation={[i * 0.7, i * 0.5, 0]}>
-            <torusGeometry args={[radius, 0.015, 16, 48]} />
-            <meshStandardMaterial
+        {/* Central octahedron - processing core */}
+        <mesh>
+          <octahedronGeometry args={[0.35, 1]} />
+          <meshPhysicalMaterial
+            color="#68b587"
+            roughness={0.05}
+            metalness={0.9}
+            emissive="#68b587"
+            emissiveIntensity={0.4}
+            clearcoat={0.5}
+            clearcoatRoughness={0.1}
+          />
+        </mesh>
+      </group>
+
+      {/* Concentric orbital rings - data orbits */}
+      <group>
+        {[0.8, 1.2, 1.6, 2.0].map((radius, i) => (
+          <mesh key={i} rotation={[i * 0.5, i * 0.3, i * 0.2]}>
+            <torusGeometry args={[radius, 0.008, 16, 64]} />
+            <meshPhysicalMaterial
               color={i === 1 ? "#68b587" : "#1c1c1c"}
-              roughness={0.35}
-              metalness={0.65}
+              roughness={0.15}
+              metalness={0.8}
               transparent
-              opacity={i === 1 ? 0.65 : 0.25}
+              opacity={i % 2 === 0 ? 0.4 : 0.2}
+              transmission={i === 1 ? 0.3 : 0}
+              clearcoat={0.3}
+              clearcoatRoughness={0.2}
             />
           </mesh>
         ))}
+      </group>
 
-        {/* Floating data nodes */}
-        {Array.from({ length: 12 }).map((_, i) => {
-          const phi = acosCalc(i, 12);
-          const theta = i * 2.6;
-          const r = 1.1 + (i % 3) * 0.25;
+      {/* Data flow particles - orbital streams */}
+      <group>
+        {Array.from({ length: 24 }).map((_, i) => {
+          const phi = acosCalc(i, 24);
+          const theta = i * 1.8;
+          const r = 1.0 + (i % 4) * 0.3;
           const x = r * Math.sin(phi) * Math.cos(theta);
           const y = r * Math.sin(phi) * Math.sin(theta);
           const z = r * Math.cos(phi);
@@ -90,19 +118,62 @@ function KineticSculpture() {
           return (
             <group key={i}>
               <mesh position={[x, y, z]}>
-                <sphereGeometry args={[0.055, 14, 14]} />
-                <meshStandardMaterial
-                  color={i % 3 === 0 ? "#68b587" : "#1c1c1c"}
-                  emissive={i % 3 === 0 ? "#68b587" : "#000000"}
-                  emissiveIntensity={i % 3 === 0 ? 0.5 : 0.08}
-                  roughness={0.18}
-                  metalness={0.85}
+                <sphereGeometry args={[0.04, 16, 16]} />
+                <meshPhysicalMaterial
+                  color={i % 4 === 0 ? "#68b587" : "#1c1c1c"}
+                  emissive={i % 3 === 0 ? "#68b587" : "#1c1c1c"}
+                  emissiveIntensity={i % 3 === 0 ? 0.6 : 0.1}
+                  roughness={0.1}
+                  metalness={0.9}
+                  clearcoat={0.5}
+                  clearcoatRoughness={0.1}
                 />
               </mesh>
             </group>
           );
         })}
       </group>
+
+      {/* Data stream lines - connecting pathways */}
+      <group>
+        {Array.from({ length: 8 }).map((_, i) => {
+          const x1 = Math.cos(i * 0.7) * 0.6;
+          const y1 = Math.sin(i * 0.5) * 0.5;
+          const z1 = Math.sin(i * 0.3) * 0.4;
+          const x2 = Math.cos(i * 0.7 + 0.3) * 1.5;
+          const y2 = Math.sin(i * 0.5 + 0.2) * 1.2;
+          const z2 = Math.sin(i * 0.3 + 0.1) * 1.0;
+
+          return (
+            <group key={i}>
+              <line>
+                <bufferGeometry>
+                  <bufferAttribute
+                    args={[new Float32Array([x1, y1, z1, x2, y2, z2]), 3]}
+                  />
+                </bufferGeometry>
+                <lineBasicMaterial
+                  color="#68b587"
+                  transparent
+                  opacity={0.3}
+                  linewidth={1.5}
+                />
+              </line>
+            </group>
+          );
+        })}
+      </group>
+
+      {/* Pulse ring - data heartbeat */}
+      <mesh>
+        <ringGeometry args={[1.8, 1.85, 64]} />
+        <meshBasicMaterial
+          color="#68b587"
+          transparent
+          opacity={0.15}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
     </group>
   );
 }
@@ -260,63 +331,7 @@ export function HeroSignatureVisual() {
         dpr={isMobile ? Math.min(window.devicePixelRatio, 1.25) : dpr}
         frameloop={prefersReducedMotion || !isVisible ? "never" : "always"}
         style={{ width: "100%", height: "100%", display: "block" }}
-        onCreated={({ gl, size }) => {
-          const canvas = gl.domElement;
-          // Force canvas to fill container immediately with high specificity
-          canvas.style.setProperty("width", "100%", "important");
-          canvas.style.setProperty("height", "100%", "important");
-          canvas.style.setProperty("display", "block", "important");
-          // Set initial canvas size from R3F's size parameter (CSS pixels * DPR)
-          canvas.width = size.width;
-          canvas.height = size.height;
-
-          const resize = () => {
-            // Observe the containerRef which is the hero-canvas wrapper div
-            const parent = containerRef.current;
-            if (parent) {
-              const rect = parent.getBoundingClientRect();
-              if (rect.width > 0 && rect.height > 0) {
-                gl.setSize(rect.width, rect.height, false);
-                canvas.width = rect.width;
-                canvas.height = rect.height;
-                // Also set canvas CSS size to match drawing buffer
-                canvas.style.width = `${rect.width}px`;
-                canvas.style.height = `${rect.height}px`;
-              }
-            }
-          };
-          resize();
-          // Fallback resize after layout settles
-          setTimeout(resize, 50);
-          setTimeout(resize, 200);
-          // Use ResizeObserver on the canvas's parent (R3F wrapper div)
-          const observer = new ResizeObserver(resize);
-          if (canvas.parentElement) observer.observe(canvas.parentElement);
-          window.addEventListener("resize", resize);
-          window.addEventListener("orientationchange", resize);
-
-          // WebGL context loss/restoration handling
-          const handleContextLost = (e: Event) => {
-            e.preventDefault();
-            console.warn("WebGL context lost");
-          };
-          const handleContextRestored = () => {
-            console.log("WebGL context restored");
-            resize();
-          };
-          canvas.addEventListener("webglcontextlost", handleContextLost);
-          canvas.addEventListener("webglcontextrestored", handleContextRestored);
-
-          return () => {
-            observer.disconnect();
-            window.removeEventListener("resize", resize);
-            window.removeEventListener("orientationchange", resize);
-            canvas.removeEventListener("webglcontextlost", handleContextLost);
-            canvas.removeEventListener("webglcontextrestored", handleContextRestored);
-          };
-        }}
       >
-        <color attach="background" args={["transparent"]} />
         <ambientLight intensity={0.5} />
         <directionalLight position={[3, 3, 3]} intensity={1.2} />
         <pointLight position={[-3, -3, -3]} intensity={0.4} color="#68b587" />

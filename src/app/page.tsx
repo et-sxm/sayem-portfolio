@@ -1,17 +1,24 @@
 "use client";
 
-import { Globe, Menu, X, ExternalLink } from "lucide-react";
+import { Globe, Menu, X, ExternalLink, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Button } from "@/components/ui/button";
 import { HeroSignatureVisual } from "@/components/hero-signature-visual";
 
 export default function Home() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
 
-  const closeMobileMenu = () => setMobileMenuOpen(false);
-
+  // Register GSAP plugins
+  useEffect(() => {
+    gsap.registerPlugin(ScrollTrigger);
+  }, []);
+  // Preserve keyboard access to the mobile navigation.
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -23,6 +30,49 @@ export default function Home() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
+  // Scroll-triggered reveals. Respect reduced motion and revert every GSAP
+  // animation/ScrollTrigger on unmount (including React Strict Mode remounts).
+  useEffect(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduceMotion.matches) return;
+
+    const context = gsap.context(() => {
+      gsap.utils.toArray<HTMLElement>("section[id]").forEach((section) => {
+        const heading = section.querySelector<HTMLElement>("h2");
+        if (!heading) return;
+
+        gsap.from(heading, {
+          autoAlpha: 0,
+          y: 28,
+          duration: 0.75,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: section,
+            start: "top 78%",
+            once: true,
+          },
+        });
+      });
+
+      gsap.utils.toArray<HTMLElement>("#work article").forEach((card, index) => {
+        gsap.from(card, {
+          autoAlpha: 0,
+          y: 32,
+          duration: 0.7,
+          delay: index * 0.1,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: card,
+            start: "top 88%",
+            once: true,
+          },
+        });
+      });
+    });
+
+    return () => context.revert();
+  }, []);
+  const closeMobileMenu = () => setMobileMenuOpen(false);
 
   return (
     <div className="flex flex-col min-h-screen bg-portfolio-ivory text-portfolio-charcoal">
@@ -65,20 +115,36 @@ export default function Home() {
       </nav>
 
       {/* Hero Section */}
-      <section className="min-h-screen flex items-center justify-center py-24 px-6 md:py-32">
+      <section className="relative min-h-screen flex items-center justify-center py-24 px-6 md:py-32">
         <div className="container mx-auto max-w-6xl h-full">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-stretch h-full">
             <div className="space-y-8">
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-portfolio-charcoal leading-[1.05]">
+              <motion.h1
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
+                className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-portfolio-charcoal leading-[1.05]"
+              >
                 Ideas into working things.
-              </h1>
-              <p className="text-lg md:text-xl text-portfolio-charcoal/60 max-w-md leading-relaxed">
+              </motion.h1>
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+                className="text-lg md:text-xl text-portfolio-charcoal/60 max-w-md leading-relaxed"
+              >
                 I build across AI, data and software — exploring ideas and turning them into useful digital experiences.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4">
+              </motion.p>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+                className="flex flex-col sm:flex-row gap-4"
+              >
                 <Link href="#work">
                   <Button className="bg-portfolio-accent text-portfolio-accent-foreground hover:opacity-90 px-6 py-3 text-sm">
                     See My Work
+                    <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
                 <Link href="#about">
@@ -86,7 +152,7 @@ export default function Home() {
                     About Me
                   </Button>
                 </Link>
-              </div>
+              </motion.div>
             </div>
             <div className="relative aspect-square lg:aspect-[4/3] rounded-2xl overflow-hidden bg-gradient-to-br from-portfolio-ivory to-portfolio-charcoal/5 dark:from-portfolio-charcoal dark:to-portfolio-ivory/5" style={{ width: "100%", height: "100%", minHeight: "400px" }}>
               <div style={{ width: "100%", height: "100%" }}>
@@ -98,57 +164,102 @@ export default function Home() {
       </section>
 
       {/* Selected Work */}
-      <section id="work" className="py-24 px-6 md:py-32">
+      <section id="work" ref={(el) => { sectionRefs.current[0] = el; }} className="py-24 px-6 md:py-32">
         <div className="container mx-auto max-w-6xl">
-          <header className="mb-16">
+          <motion.header
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="mb-16"
+          >
             <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-portfolio-charcoal">Selected Work</h2>
             <p className="mt-3 text-portfolio-charcoal/50">Ongoing experiments and learning projects</p>
-          </header>
+          </motion.header>
           <div className="space-y-8 md:grid md:grid-cols-3 md:gap-8">
             {/* Project 1 */}
-            <article className="group relative p-6 md:p-8 bg-portfolio-ivory border border-portfolio-charcoal/10 rounded-xl transition-all hover:border-portfolio-accent/30 hover:shadow-lg">
+            <motion.article
+              ref={(el: HTMLElement | null) => { sectionRefs.current[1] = el; }}
+              className="group relative p-6 md:p-8 bg-portfolio-ivory border border-portfolio-charcoal/10 rounded-xl transition-all hover:border-portfolio-accent/30 hover:shadow-xl hover:-translate-y-1 transition-all duration-500"
+              whileHover={{ y: -8, boxShadow: "0 25px 50px -12px rgba(104, 181, 135, 0.25)" }}
+              whileTap={{ scale: 0.98 }}
+              layout
+            >
               <div className="absolute top-4 right-4 text-xs font-mono text-portfolio-charcoal/30">01</div>
-              <h3 className="text-xl font-semibold mb-3 text-portfolio-charcoal">AI Cloud Infrastructure</h3>
-              <p className="text-sm text-portfolio-charcoal/60 mb-5 leading-relaxed">
-                Ongoing exploration of low-cost AI infrastructure, model serving and API integration. Currently experimenting with affordable compute options and API workflows.
-              </p>
-              <div className="flex flex-wrap gap-2 mb-5">
-                <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">AI</span>
-                <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">Infrastructure</span>
-                <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">API</span>
-              </div>
-              <span className="text-sm text-portfolio-charcoal/40">Code: coming soon</span>
-            </article>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+              >
+                <h3 className="text-xl font-semibold mb-3 text-portfolio-charcoal">AI Cloud Infrastructure</h3>
+                <p className="text-sm text-portfolio-charcoal/60 mb-5 leading-relaxed">
+                  Ongoing exploration of low-cost AI infrastructure, model serving and API integration. Currently experimenting with affordable compute options and API workflows.
+                </p>
+                <div className="flex flex-wrap gap-2 mb-5">
+                  <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">AI</span>
+                  <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">Infrastructure</span>
+                  <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">API</span>
+                </div>
+                <span className="text-sm text-portfolio-charcoal/40">Code: coming soon</span>
+              </motion.div>
+            </motion.article>
 
             {/* Project 2 */}
-            <article className="group relative p-6 md:p-8 bg-portfolio-ivory border border-portfolio-charcoal/10 rounded-xl transition-all hover:border-portfolio-accent/30 hover:shadow-lg">
+            <motion.article
+              ref={(el: HTMLElement | null) => { sectionRefs.current[2] = el; }}
+              className="group relative p-6 md:p-8 bg-portfolio-ivory border border-portfolio-charcoal/10 rounded-xl transition-all hover:border-portfolio-accent/30 hover:shadow-xl hover:-translate-y-1 transition-all duration-500"
+              whileHover={{ y: -8, boxShadow: "0 25px 50px -12px rgba(104, 181, 135, 0.25)" }}
+              whileTap={{ scale: 0.98 }}
+              layout
+            >
               <div className="absolute top-4 right-4 text-xs font-mono text-portfolio-charcoal/30">02</div>
-              <h3 className="text-xl font-semibold mb-3 text-portfolio-charcoal">Browser Extension</h3>
-              <p className="text-sm text-portfolio-charcoal/60 mb-5 leading-relaxed">
-                A browser-based software project exploring extensions and productivity tools.
-              </p>
-              <div className="flex flex-wrap gap-2 mb-5">
-                <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">JavaScript</span>
-                <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">Extension</span>
-                <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">Browser</span>
-              </div>
-              <span className="text-sm text-portfolio-charcoal/40">Code: coming soon</span>
-            </article>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+              >
+                <h3 className="text-xl font-semibold mb-3 text-portfolio-charcoal">Browser Extension</h3>
+                <p className="text-sm text-portfolio-charcoal/60 mb-5 leading-relaxed">
+                  A browser-based software project exploring extensions and productivity tools.
+                </p>
+                <div className="flex flex-wrap gap-2 mb-5">
+                  <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">JavaScript</span>
+                  <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">Extension</span>
+                  <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">Browser</span>
+                </div>
+                <span className="text-sm text-portfolio-charcoal/40">Code: coming soon</span>
+              </motion.div>
+            </motion.article>
 
             {/* Project 3 */}
-            <article className="group relative p-6 md:p-8 bg-portfolio-ivory border border-portfolio-charcoal/10 rounded-xl transition-all hover:border-portfolio-accent/30 hover:shadow-lg">
+            <motion.article
+              ref={(el: HTMLElement | null) => { sectionRefs.current[3] = el; }}
+              className="group relative p-6 md:p-8 bg-portfolio-ivory border border-portfolio-charcoal/10 rounded-xl transition-all hover:border-portfolio-accent/30 hover:shadow-xl hover:-translate-y-1 transition-all duration-500"
+              whileHover={{ y: -8, boxShadow: "0 25px 50px -12px rgba(104, 181, 135, 0.25)" }}
+              whileTap={{ scale: 0.98 }}
+              layout
+            >
               <div className="absolute top-4 right-4 text-xs font-mono text-portfolio-charcoal/30">03</div>
-              <h3 className="text-xl font-semibold mb-3 text-portfolio-charcoal">AI Video Studio</h3>
-              <p className="text-sm text-portfolio-charcoal/60 mb-5 leading-relaxed">
-                AI-assisted creative technology project currently in early exploration. Investigating generative tools for video creation workflows.
-              </p>
-              <div className="flex flex-wrap gap-2 mb-5">
-                <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">AI</span>
-                <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">Video</span>
-                <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">Creative</span>
-              </div>
-              <span className="text-sm text-portfolio-charcoal/40">Code: coming soon</span>
-            </article>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.6, delay: 0.2 }}
+              >
+                <h3 className="text-xl font-semibold mb-3 text-portfolio-charcoal">AI Video Studio</h3>
+                <p className="text-sm text-portfolio-charcoal/60 mb-5 leading-relaxed">
+                  AI-assisted creative technology project currently in early exploration. Investigating generative tools for video creation workflows.
+                </p>
+                <div className="flex flex-wrap gap-2 mb-5">
+                  <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">AI</span>
+                  <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">Video</span>
+                  <span className="text-xs px-2 py-1 bg-portfolio-charcoal/5 rounded-full text-portfolio-charcoal/60">Creative</span>
+                </div>
+                <span className="text-sm text-portfolio-charcoal/40">Code: coming soon</span>
+              </motion.div>
+            </motion.article>
           </div>
         </div>
       </section>
