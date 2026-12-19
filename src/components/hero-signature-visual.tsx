@@ -260,28 +260,31 @@ export function HeroSignatureVisual() {
         dpr={isMobile ? Math.min(window.devicePixelRatio, 1.25) : dpr}
         frameloop={prefersReducedMotion || !isVisible ? "never" : "always"}
         style={{ width: "100%", height: "100%", display: "block" }}
-        gl={{ preserveDrawingBuffer: false, alpha: true, antialias: true }}
-        onCreated={({ gl }) => {
+        onCreated={({ gl, size }) => {
           const canvas = gl.domElement;
           // Force canvas to fill container immediately with high specificity
           canvas.style.setProperty("width", "100%", "important");
           canvas.style.setProperty("height", "100%", "important");
           canvas.style.setProperty("display", "block", "important");
+          // Set initial canvas size from R3F's size parameter (CSS pixels * DPR)
+          canvas.width = size.width;
+          canvas.height = size.height;
 
           const resize = () => {
-            // Observe the canvas's parent element (the R3F wrapper div)
-            const parent = canvas.parentElement;
+            // Observe the containerRef which is the hero-canvas wrapper div
+            const parent = containerRef.current;
             if (parent) {
               const rect = parent.getBoundingClientRect();
               if (rect.width > 0 && rect.height > 0) {
                 gl.setSize(rect.width, rect.height, false);
+                canvas.width = rect.width;
+                canvas.height = rect.height;
                 // Also set canvas CSS size to match drawing buffer
                 canvas.style.width = `${rect.width}px`;
                 canvas.style.height = `${rect.height}px`;
               }
             }
           };
-          // Initial resize
           resize();
           // Fallback resize after layout settles
           setTimeout(resize, 50);

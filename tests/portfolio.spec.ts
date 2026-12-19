@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-test("portfolio renders correctly and passes responsiveness checks", async ({ page, isMobile }) => {
+test("portfolio renders correctly and passes responsiveness checks", async ({ page }) => {
   test.setTimeout(60000);
   await page.goto("/");
   await expect(page.locator("body")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ideas into working things.");
-
-  // Check navigation links on desktop
-  if (!isMobile) {
+  // Match the navigation assertion to the active Playwright viewport project.
+  if (test.info().project.name === "chromium-mobile") {
+    await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
+  } else {
     const navWork = page.locator("nav a[href='#work']").first();
     await expect(navWork).toBeVisible();
   }
@@ -25,22 +26,24 @@ test("portfolio renders correctly and passes responsiveness checks", async ({ pa
 
 test("mobile navigation opens and closes correctly", async ({ page }) => {
   test.setTimeout(60000);
-  // Set mobile viewport BEFORE navigation so component detects mobile on mount
+  // Set mobile viewport BEFORE navigation so the responsive CSS applies
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
 
+  // Mobile menu button should be visible (hidden on desktop via md:hidden)
   const menuButton = page.getByRole("button", { name: /menu/i });
   await expect(menuButton).toBeVisible({ timeout: 10000 });
 
   await menuButton.click();
 
-  // Wait for mobile menu to appear
+  // Wait for mobile menu to appear (with generous timeout for hydration)
   const mobileMenu = page.locator("#mobile-menu");
   await expect(mobileMenu).toBeVisible({ timeout: 20000 });
 
   // Test keyboard navigation - Escape should close
   await page.keyboard.press("Escape");
-  await expect(mobileMenu).not.toBeVisible({ timeout: 10000 });
+  await expect(page.locator("#mobile-menu")).not.toBeVisible({ timeout: 10000 });
 
   // Re-open and test link click
   const menuButton2 = page.getByRole("button", { name: /menu/i });

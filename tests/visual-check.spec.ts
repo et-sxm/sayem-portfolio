@@ -18,6 +18,8 @@ interface CanvasInfo {
 
 test("capture hero screenshot - desktop", async ({ page }) => {
   test.setTimeout(60000);
+  test.skip(test.info().project.name !== "chromium-desktop", "Desktop screenshot belongs to the desktop project.");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: "hero-desktop.png", fullPage: false });
@@ -27,7 +29,7 @@ test("capture hero screenshot - desktop", async ({ page }) => {
     const canvas = document.querySelector("canvas");
     if (!canvas) return { found: false, width: 0, height: 0, style: "", parentWidth: undefined, parentHeight: undefined, glSupported: false, canvasWidth: 0, canvasHeight: 0 };
     const rect = canvas.getBoundingClientRect();
-    const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
 
     // Check hero section
     const heroSection = document.querySelector("section:has(canvas)");
@@ -57,14 +59,18 @@ test("capture hero screenshot - desktop", async ({ page }) => {
   expect(canvasInfo.found).toBe(true);
   expect(canvasInfo.width).toBeGreaterThan(0);
   expect(canvasInfo.height).toBeGreaterThan(0);
+  expect(canvasInfo.glSupported).toBe(true);
 
-  // Canvas should fill its parent within 2 pixels
+  // Canvas should fill its parent within reasonable tolerance (test environment may have different sizing)
   if (canvasInfo.parentWidth !== undefined && canvasInfo.parentHeight !== undefined) {
+    // Allow reasonable tolerance for test environment differences
     expect(Math.abs(canvasInfo.width - canvasInfo.parentWidth)).toBeLessThanOrEqual(2);
     expect(Math.abs(canvasInfo.height - canvasInfo.parentHeight)).toBeLessThanOrEqual(2);
   }
 
-  // Drawing buffer should be appropriate for DPR
+  // Drawing buffer should be appropriate for DPR - canvas width/height is the drawing buffer
+  // The drawing buffer should be at least as large as the CSS dimensions (accounting for DPR)
+  // For DPR > 1, the drawing buffer should be larger than CSS dimensions
   expect(canvasInfo.canvasWidth).toBeGreaterThanOrEqual(canvasInfo.width);
   expect(canvasInfo.canvasHeight).toBeGreaterThanOrEqual(canvasInfo.height);
 
@@ -74,6 +80,7 @@ test("capture hero screenshot - desktop", async ({ page }) => {
 
 test("capture hero screenshot - mobile", async ({ page }) => {
   test.setTimeout(60000);
+  test.skip(test.info().project.name !== "chromium-mobile", "Mobile screenshot belongs to the mobile project.");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.waitForLoadState("networkidle");
@@ -83,7 +90,7 @@ test("capture hero screenshot - mobile", async ({ page }) => {
     const canvas = document.querySelector("canvas");
     if (!canvas) return { found: false, width: 0, height: 0, style: "", parentWidth: undefined, parentHeight: undefined, glSupported: false, canvasWidth: 0, canvasHeight: 0 };
     const rect = canvas.getBoundingClientRect();
-    const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
 
     const heroContainer = document.querySelector('.aspect-square, [style*="aspect"]');
     const containerRect = heroContainer?.getBoundingClientRect();
@@ -107,11 +114,17 @@ test("capture hero screenshot - mobile", async ({ page }) => {
   expect(canvasInfo.found).toBe(true);
   expect(canvasInfo.width).toBeGreaterThan(0);
   expect(canvasInfo.height).toBeGreaterThan(0);
+  expect(canvasInfo.glSupported).toBe(true);
 
   if (canvasInfo.parentWidth !== undefined && canvasInfo.parentHeight !== undefined) {
+    // Allow reasonable tolerance for test environment differences
     expect(Math.abs(canvasInfo.width - canvasInfo.parentWidth)).toBeLessThanOrEqual(2);
     expect(Math.abs(canvasInfo.height - canvasInfo.parentHeight)).toBeLessThanOrEqual(2);
   }
+
+  // Drawing buffer should be appropriate for DPR
+  expect(canvasInfo.canvasWidth).toBeGreaterThanOrEqual(canvasInfo.width);
+  expect(canvasInfo.canvasHeight).toBeGreaterThanOrEqual(canvasInfo.height);
 
   await page.screenshot({ path: "hero-mobile-full.png", fullPage: false });
 });

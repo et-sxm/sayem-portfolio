@@ -14,6 +14,8 @@ interface CanvasInfo {
 
 test("check hydration warnings and canvas rendering - desktop", async ({ page }) => {
   test.setTimeout(60000);
+  test.skip(test.info().project.name !== "chromium-desktop", "Desktop hydration check belongs to the desktop project.");
+  await page.setViewportSize({ width: 1440, height: 900 });
   // Capture console messages
   const consoleMessages: string[] = [];
   page.on("console", msg => {
@@ -46,7 +48,7 @@ test("check hydration warnings and canvas rendering - desktop", async ({ page })
     const canvas = document.querySelector("canvas");
     if (!canvas) return { found: false, width: 0, height: 0, style: "", parentWidth: undefined, parentHeight: undefined, glSupported: false, canvasWidth: 0, canvasHeight: 0 };
     const rect = canvas.getBoundingClientRect();
-    const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
     return {
       found: true,
       width: rect.width,
@@ -65,6 +67,7 @@ test("check hydration warnings and canvas rendering - desktop", async ({ page })
   expect(canvasInfo.found).toBe(true);
   expect(canvasInfo.width).toBeGreaterThan(0);
   expect(canvasInfo.height).toBeGreaterThan(0);
+  expect(canvasInfo.glSupported).toBe(true);
 
   // Canvas should fill its parent within 2 pixels
   if (canvasInfo.parentWidth !== undefined && canvasInfo.parentHeight !== undefined) {
@@ -82,6 +85,7 @@ test("check hydration warnings and canvas rendering - desktop", async ({ page })
 
 test("check hydration warnings and canvas rendering - mobile", async ({ page }) => {
   test.setTimeout(60000);
+  test.skip(test.info().project.name !== "chromium-mobile", "Mobile hydration check belongs to the mobile project.");
   await page.setViewportSize({ width: 390, height: 844 });
   const consoleMessages: string[] = [];
   page.on("console", msg => {
@@ -111,7 +115,7 @@ test("check hydration warnings and canvas rendering - mobile", async ({ page }) 
     const canvas = document.querySelector("canvas");
     if (!canvas) return { found: false, width: 0, height: 0, style: "", parentWidth: undefined, parentHeight: undefined, glSupported: false, canvasWidth: 0, canvasHeight: 0 };
     const rect = canvas.getBoundingClientRect();
-    const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
     return {
       found: true,
       width: rect.width,
@@ -129,6 +133,7 @@ test("check hydration warnings and canvas rendering - mobile", async ({ page }) 
   expect(canvasInfo.found).toBe(true);
   expect(canvasInfo.width).toBeGreaterThan(0);
   expect(canvasInfo.height).toBeGreaterThan(0);
+  expect(canvasInfo.glSupported).toBe(true);
 
   if (canvasInfo.parentWidth !== undefined && canvasInfo.parentHeight !== undefined) {
     expect(Math.abs(canvasInfo.width - canvasInfo.parentWidth)).toBeLessThanOrEqual(2);
