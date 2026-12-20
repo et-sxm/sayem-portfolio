@@ -1,342 +1,89 @@
 "use client";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useRef, useState, useEffect } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Suspense, useMemo, useRef, useState } from "react";
+import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 
-function acosCalc(i: number, total: number) {
-  const ak = (i / (total - 1)) * 2 - 1;
-  return Math.acos(Math.max(-1, Math.min(1, ak)));
-}
-
-function KineticSculpture() {
-  const groupRef = useRef<THREE.Group>(null!);
-  const innerGroupRef = useRef<THREE.Group>(null!);
-  const { pointer } = useThree();
-  const targetRotation = useRef({ x: 0, y: 0 });
+function Sculpture() {
+  const assembly = useRef<THREE.Group>(null!);
+  const pointer = useRef(new THREE.Vector2());
+  const smoothPointer = useRef(new THREE.Vector2());
+  const { scene } = useGLTF("/models/signature-sculpture.glb");
+  const model = useMemo(() => scene.clone(true), [scene]);
 
   useFrame((state, delta) => {
-    if (groupRef.current && innerGroupRef.current) {
-      const time = state.clock.getElapsedTime();
-
-      // Smooth mouse parallax - more subtle
-      targetRotation.current.x = THREE.MathUtils.lerp(
-        targetRotation.current.x,
-        pointer.y * 0.3,
-        delta * 2
-      );
-      targetRotation.current.y = THREE.MathUtils.lerp(
-        targetRotation.current.y,
-        pointer.x * 0.35,
-        delta * 2
-      );
-
-      groupRef.current.rotation.x = targetRotation.current.x + Math.sin(time * 0.15) * 0.03;
-      groupRef.current.rotation.y = targetRotation.current.y + time * 0.1;
-
-      innerGroupRef.current.rotation.z = Math.cos(time * 0.2) * 0.05;
-    }
+    if (!assembly.current) return;
+    pointer.current.set(state.pointer.x, state.pointer.y);
+    smoothPointer.current.lerp(pointer.current, 1 - Math.exp(-delta * 2.4));
+    const t = state.clock.elapsedTime;
+    // A clearly visible, continuous kinetic turn; pointer input adds a second axis.
+    assembly.current.rotation.y = t * 0.96 + smoothPointer.current.x * 0.34;
+    assembly.current.rotation.x = Math.sin(t * 0.52) * 0.27 - smoothPointer.current.y * 0.2;
+    assembly.current.rotation.z = Math.sin(t * 0.38) * 0.16 + smoothPointer.current.x * 0.04;
+    assembly.current.position.y = Math.sin(t * 0.82) * 0.09;
+    assembly.current.position.x = Math.sin(t * 0.29) * 0.035;
+    const breath = 1 + Math.sin(t * 0.66) * 0.022;
+    assembly.current.scale.setScalar(breath);
   });
 
   return (
-    <group ref={groupRef} scale={1.4}>
-      {/* Central structured core - dual-layer geometric heart */}
-      <group>
-        {/* Outer translucent icosahedron - data shell */}
-        <mesh>
-          <icosahedronGeometry args={[0.7, 0]} />
-          <meshPhysicalMaterial
-            color="#1a1a1a"
-            roughness={0.05}
-            metalness={0.9}
-            transmission={0.3}
-            thickness={0.1}
-            clearcoat={0.5}
-            clearcoatRoughness={0.1}
-          />
-        </mesh>
-
-        {/* Inner octahedron - processing core */}
-        <mesh rotation={[Math.PI / 4, Math.PI / 4, 0]}>
-          <octahedronGeometry args={[0.5, 0]} />
-          <meshPhysicalMaterial
-            color="#68b587"
-            roughness={0.1}
-            metalness={0.7}
-            emissive="#68b587"
-            emissiveIntensity={0.3}
-            transparent
-            opacity={0.4}
-            wireframe={true}
-          />
-        </mesh>
-
-        {/* Central octahedron - processing core */}
-        <mesh>
-          <octahedronGeometry args={[0.35, 1]} />
-          <meshPhysicalMaterial
-            color="#68b587"
-            roughness={0.05}
-            metalness={0.9}
-            emissive="#68b587"
-            emissiveIntensity={0.4}
-            clearcoat={0.5}
-            clearcoatRoughness={0.1}
-          />
-        </mesh>
-      </group>
-
-      {/* Concentric orbital rings - data orbits */}
-      <group>
-        {[0.8, 1.2, 1.6, 2.0].map((radius, i) => (
-          <mesh key={i} rotation={[i * 0.5, i * 0.3, i * 0.2]}>
-            <torusGeometry args={[radius, 0.008, 16, 64]} />
-            <meshPhysicalMaterial
-              color={i === 1 ? "#68b587" : "#1c1c1c"}
-              roughness={0.15}
-              metalness={0.8}
-              transparent
-              opacity={i % 2 === 0 ? 0.4 : 0.2}
-              transmission={i === 1 ? 0.3 : 0}
-              clearcoat={0.3}
-              clearcoatRoughness={0.2}
-            />
-          </mesh>
-        ))}
-      </group>
-
-      {/* Data flow particles - orbital streams */}
-      <group>
-        {Array.from({ length: 24 }).map((_, i) => {
-          const phi = acosCalc(i, 24);
-          const theta = i * 1.8;
-          const r = 1.0 + (i % 4) * 0.3;
-          const x = r * Math.sin(phi) * Math.cos(theta);
-          const y = r * Math.sin(phi) * Math.sin(theta);
-          const z = r * Math.cos(phi);
-
-          return (
-            <group key={i}>
-              <mesh position={[x, y, z]}>
-                <sphereGeometry args={[0.04, 16, 16]} />
-                <meshPhysicalMaterial
-                  color={i % 4 === 0 ? "#68b587" : "#1c1c1c"}
-                  emissive={i % 3 === 0 ? "#68b587" : "#1c1c1c"}
-                  emissiveIntensity={i % 3 === 0 ? 0.6 : 0.1}
-                  roughness={0.1}
-                  metalness={0.9}
-                  clearcoat={0.5}
-                  clearcoatRoughness={0.1}
-                />
-              </mesh>
-            </group>
-          );
-        })}
-      </group>
-
-      {/* Data stream lines - connecting pathways */}
-      <group>
-        {Array.from({ length: 8 }).map((_, i) => {
-          const x1 = Math.cos(i * 0.7) * 0.6;
-          const y1 = Math.sin(i * 0.5) * 0.5;
-          const z1 = Math.sin(i * 0.3) * 0.4;
-          const x2 = Math.cos(i * 0.7 + 0.3) * 1.5;
-          const y2 = Math.sin(i * 0.5 + 0.2) * 1.2;
-          const z2 = Math.sin(i * 0.3 + 0.1) * 1.0;
-
-          return (
-            <group key={i}>
-              <line>
-                <bufferGeometry>
-                  <bufferAttribute
-                    args={[new Float32Array([x1, y1, z1, x2, y2, z2]), 3]}
-                  />
-                </bufferGeometry>
-                <lineBasicMaterial
-                  color="#68b587"
-                  transparent
-                  opacity={0.3}
-                  linewidth={1.5}
-                />
-              </line>
-            </group>
-          );
-        })}
-      </group>
-
-      {/* Pulse ring - data heartbeat */}
-      <mesh>
-        <ringGeometry args={[1.8, 1.85, 64]} />
-        <meshBasicMaterial
-          color="#68b587"
-          transparent
-          opacity={0.15}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
+    <group ref={assembly}>
+      <primitive object={model} />
     </group>
   );
 }
 
-function HeroSculptureMobile() {
-  const ref = useRef<THREE.Group>(null!);
-  const { pointer } = useThree();
-
-  useFrame((state, delta) => {
-    if (ref.current) {
-      const time = state.clock.getElapsedTime();
-
-      const targetX = pointer.y * 0.2;
-      const targetY = pointer.x * 0.25;
-
-      ref.current.rotation.x = THREE.MathUtils.lerp(ref.current.rotation.x, targetX, delta * 1.5);
-      ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, targetY, delta * 1.5);
-
-      ref.current.rotation.y += time * 0.08;
-    }
-  });
-
+function Scene() {
   return (
-    <group ref={ref} scale={1.1}>
-      <mesh>
-        <icosahedronGeometry args={[0.4, 0]} />
-        <meshStandardMaterial
-          color="#1c1c1c"
-          roughness={0.2}
-          metalness={0.8}
-        />
-      </mesh>
-      <mesh rotation={[Math.PI / 4, Math.PI / 4, 0]}>
-        <octahedronGeometry args={[0.6, 0]} />
-        <meshStandardMaterial
-          color="#68b587"
-          roughness={0.3}
-          metalness={0.5}
-          wireframe={true}
-          transparent
-          opacity={0.45}
-        />
-      </mesh>
-      <group>
-        {[0.85, 1.2, 1.55].map((radius, i) => (
-          <mesh key={i} rotation={[i * 0.7, i * 0.5, 0]}>
-            <torusGeometry args={[radius, 0.012, 12, 48]} />
-            <meshStandardMaterial
-              color={i === 1 ? "#68b587" : "#1c1c1c"}
-              roughness={0.4}
-              metalness={0.6}
-              transparent
-              opacity={i === 1 ? 0.6 : 0.25}
-            />
-          </mesh>
-        ))}
-        {Array.from({ length: 10 }).map((_, i) => {
-          const phi = acosCalc(i, 10);
-          const theta = i * 2.5;
-          const r = 1.0 + (i % 3) * 0.25;
-          const x = r * Math.sin(phi) * Math.cos(theta);
-          const y = r * Math.sin(phi) * Math.sin(theta);
-          const z = r * Math.cos(phi);
-
-          return (
-            <group key={i}>
-              <mesh position={[x, y, z]}>
-                <sphereGeometry args={[0.05, 12, 12]} />
-                <meshStandardMaterial
-                  color={i % 3 === 0 ? "#68b587" : "#1c1c1c"}
-                  emissive={i % 3 === 0 ? "#68b587" : "#000000"}
-                  emissiveIntensity={i % 3 === 0 ? 0.5 : 0.08}
-                  roughness={0.2}
-                  metalness={0.8}
-                />
-              </mesh>
-            </group>
-          );
-        })}
-      </group>
-    </group>
+    <>
+      <color attach="background" args={["#20251f"]} />
+      <fog attach="fog" args={["#20251f", 6.5, 11]} />
+      <ambientLight intensity={0.72} />
+      <hemisphereLight args={["#f5f0e6", "#59654d", 0.8]} />
+      <directionalLight position={[3, 4, 5]} intensity={2.8} color="#fff1dc" />
+      <directionalLight position={[-4, 1, -3]} intensity={2.2} color="#c6f36b" />
+      <pointLight position={[0, -2, 3]} intensity={1.2} color="#d9e9b8" />
+      <pointLight position={[2, 3, -2]} intensity={1.5} color="#d9e3ed" />
+      <Suspense fallback={null}>
+        <Sculpture />
+      </Suspense>
+    </>
   );
 }
 
 function FallbackVisual() {
   return (
-    <div className="w-full h-full flex items-center justify-center bg-portfolio-ivory" role="img" aria-label="Abstract kinetic data sculpture sculpture visualization">
-      <svg viewBox="0 0 200 200" className="w-48 h-48" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <circle cx="100" cy="100" r="75" stroke="#1c1c1c" strokeOpacity="0.15" fill="none" strokeDasharray="3 3" />
-        <circle cx="100" cy="100" r="50" stroke="#68b587" strokeOpacity="0.3" fill="none" />
-        <polygon points="100,30 160,130 40,130" stroke="#1c1c1c" strokeOpacity="0.4" fill="none" />
-        <polygon points="100,170 40,70 160,70" stroke="#68b587" strokeOpacity="0.5" fill="none" />
-        <circle cx="100" cy="100" r="8" fill="#68b587" />
+    <div className="hero-3d-fallback" role="img" aria-label="Abstract folded kinetic ribbon sculpture">
+      <svg viewBox="0 0 420 420" fill="none" aria-hidden="true">
+        <path d="M73 216C101 85 298 77 339 191C383 311 201 372 109 274C35 196 151 80 251 123C340 161 316 282 220 298C143 311 88 252 113 191" stroke="#e8e3d8" strokeWidth="23" strokeLinecap="round"/>
+        <path d="M73 216C101 85 298 77 339 191C383 311 201 372 109 274C35 196 151 80 251 123C340 161 316 282 220 298C143 311 88 252 113 191" stroke="#c6f36b" strokeWidth="2" strokeLinecap="round"/>
       </svg>
     </div>
   );
 }
 
 export function HeroSignatureVisual() {
-  const [prefersReducedMotion] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  });
-  const [isVisible, setIsVisible] = useState(false);
-  const [webglSupported] = useState(() => {
+  const [supported] = useState(() => {
     if (typeof window === "undefined") return true;
     try {
       const canvas = document.createElement("canvas");
-      return !!(canvas.getContext("webgl") || canvas.getContext("experimental-webgl"));
-    } catch {
-      return false;
-    }
+      return Boolean(canvas.getContext("webgl") || canvas.getContext("experimental-webgl"));
+    } catch { return false; }
   });
-  const [isMobile, setIsMobile] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    const checkMobile = () => { if (mounted) setIsMobile(window.innerWidth < 768); };
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => { mounted = false; window.removeEventListener("resize", checkMobile); };
-  }, []);
-
-  useEffect(() => {
-    let mounted = true;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (mounted) setIsVisible(entry.isIntersecting); },
-      { threshold: 0.1, rootMargin: "100px" }
-    );
-    if (containerRef.current) observer.observe(containerRef.current);
-
-    return () => {
-      mounted = false;
-      observer.disconnect();
-    };
-  }, []);
-
-  if (!webglSupported) {
-    return (
-      <div ref={containerRef} className="w-full h-full" aria-hidden="true">
-        <FallbackVisual />
-      </div>
-    );
-  }
-
-  const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio, 1.5) : 1.5;
+  const [reducedMotion] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if (!supported) return <FallbackVisual />;
 
   return (
-    <div ref={containerRef} className="relative w-full h-full cursor-grab active:cursor-grabbing" aria-hidden="true" style={{ width: "100%", height: "100%" }}>
+    <div className="hero-canvas-shell" aria-label="Interactive 3D signature sculpture">
       <Canvas
         className="hero-canvas"
-        camera={{ position: [0, 0, isMobile ? 2.5 : 2.8], fov: isMobile ? 50 : 45 }}
-        dpr={isMobile ? Math.min(window.devicePixelRatio, 1.25) : dpr}
-        frameloop={prefersReducedMotion || !isVisible ? "never" : "always"}
-        style={{ width: "100%", height: "100%", display: "block" }}
+        camera={{ position: [0, 0, 5.35], fov: 38 }}
+        dpr={[1, 1.35]}
+        frameloop={reducedMotion ? "demand" : "always"}
+        gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
       >
-        <ambientLight intensity={0.5} />
-        <directionalLight position={[3, 3, 3]} intensity={1.2} />
-        <pointLight position={[-3, -3, -3]} intensity={0.4} color="#68b587" />
-
-        {isMobile ? <HeroSculptureMobile /> : <KineticSculpture />}
+        <Scene />
       </Canvas>
     </div>
   );

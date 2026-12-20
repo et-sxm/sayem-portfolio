@@ -1,37 +1,58 @@
-# Portfolio
+# Sayem Ansari — Portfolio
 
-A personal portfolio project built with a modern React and Next.js stack.
+A personal portfolio exploring AI, data, software and creative technology through carefully built digital experiences.
 
-## Development stack
-- Next.js 16 App Router, React 19 and TypeScript
-- Tailwind CSS 4 and shadcn/ui (Base UI)
-- Motion for component-level animation
-- GSAP and @gsap/react for advanced timelines and scroll-linked animation
-- Lenis for optional smooth scrolling
-- Three.js, React Three Fiber and Drei for custom 3D work
-- Vanta.js as an optional background effect (subject to browser compatibility testing)
-- Lucide icons
-- Playwright for desktop and mobile browser tests
+**Stack:** Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Three.js / React Three Fiber · GSAP · Lenis · Playwright
 
-## Requirements
-- Node.js 20.9 or newer
-- npm
+## Experience
 
-## Commands
+- Editorial, responsive portfolio with a site-wide light/dark theme.
+- Custom Blender-made 3D signature sculpture, exported as GLB and animated in the browser.
+- Interactive project capsule carousel and capability dock.
+- Cursor-focused portrait reveal.
+- Motion and interaction details designed with reduced-motion and touch-device behaviour in mind.
+
+## Featured work
+
+The portfolio presents three projects at different stages of development:
+
+- **AI Cloud Infrastructure** — experiments with running local AI models and API workflows on free compute.
+- **Browser Extension** — an in-progress software project.
+- **AI Video Studio** — an early exploration of AI-assisted creative workflows.
+
+Project descriptions are intentionally scoped to the work completed; no unverified performance claims or metrics are presented.
+
+## Run locally
+
+Requirements: Node.js 20.9+ and npm.
+
 ```bash
-npm run dev        # Start the local development server
-npm run lint       # Run ESLint
-npm run typecheck  # Run TypeScript checks
-npm run build      # Create a production build
-npm run test:e2e   # Run desktop and mobile Playwright tests
+npm install
+npm run dev
 ```
 
-The development server runs at http://localhost:3000.
+Open [http://localhost:3000](http://localhost:3000).
 
-## Project guidance
-Read `CLAUDE.md` and `AGENTS.md` before making changes. The starter page is intentionally unchanged until the portfolio's visual direction and content are approved. Do not invent personal achievements, project metrics or biography details.
+## Quality checks
 
-## Tooling
-Playwright uses Chromium installed through `npx playwright install chromium`. Browser test reports and results are ignored by Git.
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm run test:e2e
+```
 
-No paid APIs or services are required for the current project scaffold.
+## Structure
+
+- `src/app` — application route, metadata and global styling.
+- `src/components` — interactive portfolio components.
+- `public/models` — optimized GLB sculpture and its studio preview.
+- `public/images` — optimized portrait asset.
+- `scripts` — reproducible Blender sculpture-generation script.
+- `tests` — Playwright browser and interaction tests.
+
+## Notes
+
+- The 3D scene has a non-WebGL fallback.
+- Reduced-motion preferences are respected.
+- No paid API keys or secrets are required for the current site.

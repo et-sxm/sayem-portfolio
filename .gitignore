@@ -42,3 +42,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local QA captures and generated audit output
+/artifacts/
+/hero-*.png
+/hydration-check*.png
+/qa-live-*.png
+
+# Original portrait source (the optimized web asset is committed)
+/public/images/sayem-source.webp
+
+# Local reports
+/test-results/
