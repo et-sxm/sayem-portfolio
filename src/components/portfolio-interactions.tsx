@@ -228,8 +228,23 @@ export function PersonalityGallery() {
 }
 
 export function ExploringGlowPanel() {
+  const updateSpotlight = (event: PointerEvent<HTMLDivElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width) * 100;
+    const y = ((event.clientY - bounds.top) / bounds.height) * 100;
+    event.currentTarget.style.setProperty("--spot-x", `${x}%`);
+    event.currentTarget.style.setProperty("--spot-y", `${y}%`);
+    event.currentTarget.dataset.spotActive = "true";
+  };
+
   return (
-    <div className="about-glow-panel" data-spotlight>
+    <div
+      className="about-glow-panel"
+      data-spotlight
+      onPointerMove={updateSpotlight}
+      onPointerDown={updateSpotlight}
+      onPointerLeave={(event) => { event.currentTarget.dataset.spotActive = "false"; }}
+    >
       <span className="section-kicker">CURRENTLY EXPLORING</span>
       <h3>Questions worth<br />following.</h3>
       <ul>

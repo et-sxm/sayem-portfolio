@@ -1547,3 +1547,46 @@ html[data-theme="light"] .hero-art-caption {
   border-color: rgba(55,72,42,.2);
   color: rgba(37,49,31,.72) !important;
 }
+
+/* Mobile viewport containment + touch-capable spotlight. The carousel previews
+   were intentionally allowed to overflow visually, but that also widened the
+   document on phones and created horizontal page scrolling. */
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.portfolio-root, main {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+@media (max-width: 640px) {
+  .capsule-stage {
+    overflow: hidden;
+    width: 100%;
+    max-width: 100%;
+  }
+  .capsule-slide {
+    max-width: 88vw;
+  }
+}
+
+/* Touch devices have no reliable hover state. Keep the panel's glow visible,
+   then let pointer/touch movement reposition it just like a desktop cursor. */
+[data-spotlight]::before {
+  opacity: 0;
+}
+[data-spotlight]:hover::before,
+[data-spotlight][data-spot-active="true"]::before {
+  opacity: 1;
+}
+@media (hover: none), (pointer: coarse) {
+  [data-spotlight]::before {
+    opacity: .82;
+    background: radial-gradient(300px circle at var(--spot-x,50%) var(--spot-y,35%), rgba(198,243,107,.18), transparent 72%);
+  }
+  .about-glow-panel {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: pan-y;
+  }
+}
